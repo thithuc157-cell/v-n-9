@@ -1,0 +1,112 @@
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-navy-950: #071e3f;
+  --color-navy-900: #0b2e5e;
+  --color-navy-800: #0f3d7a;
+  --color-navy-700: #164f98;
+  --color-navy-600: #1f64ba;
+  --color-sky-50: #f3f8ff;
+  --color-sky-100: #e5f0fc;
+  --color-sky-200: #c8def7;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background-color: #0b2e5e;
+  color: #13294b;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-literary {
+  font-family: var(--font-serif);
+}
+
+.font-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.headline-balance {
+  text-wrap: balance;
+}
+
+/* Deep blue structural frame surfaces */
+.frame-shell {
+  background: linear-gradient(180deg, #0b2e5e 0%, #09254c 100%);
+}
+
+.frame-panel {
+  background-color: #ffffff;
+  border: 1.5px solid rgba(11, 46, 94, 0.22);
+}
+
+.frame-panel-strong {
+  background-color: #ffffff;
+  border: 2px solid #0f3d7a;
+}
+
+.frame-soft {
+  background-color: #f4f8fe;
+  border: 1px solid rgba(15, 61, 122, 0.16);
+}
+
+/* Flashcard flip effect */
+.flashcard-stage {
+  perspective: 1200px;
+}
+
+.flashcard-inner {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .flashcard-inner {
+    transition: none;
+  }
+}

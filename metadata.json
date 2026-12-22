@@ -1,0 +1,6 @@
+{
+  "name": "Văn 9 Kết Nối",
+  "description": "Ứng dụng học tập và ôn thi Ngữ văn lớp 9 theo bộ sách Kết nối tri thức với cuộc sống: luyện đọc hiểu (6.0đ), viết với sơ đồ tư duy (4.0đ), flashcard, quiz, podcast và chấm chữa bài thông minh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

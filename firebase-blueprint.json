@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "StudentSubmission": {
+      "title": "StudentSubmission",
+      "description": "Bài làm tổng hợp (trắc nghiệm + tự luận) của học sinh lớp 9 nộp lên cơ sở dữ liệu chung cho giáo viên. Mỗi học sinh (theo Họ tên + Lớp) chỉ được tạo tối đa 2 lần (attempt = 1, 2) cho mỗi đề.",
+      "type": "object",
+      "properties": {
+        "studentKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Khóa chuẩn hóa không dấu từ Lớp và Họ tên học sinh."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Họ và tên đầy đủ của học sinh."
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Lớp học của học sinh (ví dụ: 9A1)."
+        },
+        "assessmentId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Mã đề kiểm tra."
+        },
+        "assessmentTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Tên đề kiểm tra."
+        },
+        "attempt": {
+          "type": "integer",
+          "enum": [1, 2],
+          "description": "Lần nộp bài (chỉ chấp nhận 1 hoặc 2)."
+        },
+        "quizScore": {
+          "type": "number",
+          "description": "Điểm phần trắc nghiệm tự động chấm."
+        },
+        "quizMaxScore": {
+          "type": "number",
+          "description": "Điểm tối đa phần trắc nghiệm."
+        },
+        "quizCorrectCount": {
+          "type": "integer",
+          "description": "Số câu trắc nghiệm trả lời đúng."
+        },
+        "quizTotalCount": {
+          "type": "integer",
+          "description": "Tổng số câu trắc nghiệm."
+        },
+        "quizAnswers": {
+          "type": "array",
+          "description": "Danh sách chỉ số đáp án học sinh đã chọn (-1 nếu bỏ trống), tối đa 20 câu."
+        },
+        "essayAnswers": {
+          "type": "object",
+          "description": "Toàn bộ câu trả lời tự luận và bài viết của học sinh (readingQ1, readingQ2, essayText)."
+        },
+        "essayWordCount": {
+          "type": "integer",
+          "description": "Tổng số từ của phần tự luận."
+        },
+        "prevAttemptQuizScore": {
+          "type": "number",
+          "description": "Điểm trắc nghiệm lần 1 (chỉ ghi ở lần 2 để theo dõi tiến bộ)."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian nộp bài chuẩn server timestamp (request.time)."
+        },
+        "submittedAtText": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 40,
+          "description": "Chuỗi ngày giờ nộp dễ đọc dùng hiển thị bảng và xuất CSV."
+        },
+        "teacherEssayScore": {
+          "type": "number",
+          "description": "Điểm tự luận do giáo viên nhập bổ sung (0–10)."
+        },
+        "teacherComment": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Nhận xét của giáo viên sau khi chấm bài."
+        },
+        "gradedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian giáo viên cập nhật điểm (request.time)."
+        }
+      },
+      "required": [
+        "studentKey",
+        "fullName",
+        "className",
+        "assessmentId",
+        "assessmentTitle",
+        "attempt",
+        "quizScore",
+        "quizMaxScore",
+        "quizCorrectCount",
+        "quizTotalCount",
+        "quizAnswers",
+        "essayAnswers",
+        "essayWordCount",
+        "submittedAt",
+        "submittedAtText"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Danh sách UID giáo viên có quyền truy cập đọc và chấm điểm bài nộp.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["teacher"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/student_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/StudentSubmission" },
+      "description": "Lưu bài nộp (Lần 1 và Lần 2) của học sinh lớp 9. ID bắt buộc theo dạng studentKey__assessmentId__lan1 hoặc __lan2 để khóa cứng giới hạn 2 lần nộp ở tầng cơ sở dữ liệu."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Bảng phân quyền giáo viên bổ sung (chỉ đọc bản ghi của chính mình, không cho client tự ghi)."
+    }
+  }
+}

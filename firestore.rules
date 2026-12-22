@@ -1,0 +1,165 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Global Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isTeacher() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email == 'thithuc157@gmail.com' &&
+          request.auth.token.email_verified == true
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEssayAnswersMap(m) {
+      return m is map &&
+        m.keys().hasAll(['readingQ1', 'readingQ2', 'essayText']) &&
+        m.keys().hasOnly(['readingQ1', 'readingQ2', 'essayText']) &&
+        m.readingQ1 is string && m.readingQ1.size() <= 2000 &&
+        m.readingQ2 is string && m.readingQ2.size() <= 2000 &&
+        m.essayText is string && m.essayText.size() <= 4000;
+    }
+
+    function isValidQuizAnswersList(listData) {
+      return listData is list &&
+        listData.size() >= 1 &&
+        listData.size() <= 20 &&
+        listData[0] is number;
+    }
+
+    function isValidSubmissionBase(data) {
+      return data.studentKey is string &&
+          data.studentKey.size() >= 2 &&
+          data.studentKey.size() <= 80 &&
+          data.studentKey.matches('^[a-z0-9_\\-]+$') &&
+        data.fullName is string &&
+          data.fullName.size() >= 2 &&
+          data.fullName.size() <= 80 &&
+        data.className is string &&
+          data.className.size() >= 1 &&
+          data.className.size() <= 20 &&
+        data.assessmentId is string &&
+          data.assessmentId.size() >= 2 &&
+          data.assessmentId.size() <= 64 &&
+          data.assessmentId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.assessmentTitle is string &&
+          data.assessmentTitle.size() >= 2 &&
+          data.assessmentTitle.size() <= 160 &&
+        data.attempt is int &&
+          (data.attempt == 1 || data.attempt == 2) &&
+        data.quizScore is number &&
+          data.quizScore >= 0 &&
+          data.quizScore <= 10 &&
+        data.quizMaxScore is number &&
+          data.quizMaxScore >= 1 &&
+          data.quizMaxScore <= 10 &&
+        data.quizScore <= data.quizMaxScore &&
+        data.quizCorrectCount is int &&
+          data.quizCorrectCount >= 0 &&
+          data.quizCorrectCount <= 20 &&
+        data.quizTotalCount is int &&
+          data.quizTotalCount >= 1 &&
+          data.quizTotalCount <= 20 &&
+        data.quizCorrectCount <= data.quizTotalCount &&
+        isValidQuizAnswersList(data.quizAnswers) &&
+        isValidEssayAnswersMap(data.essayAnswers) &&
+        data.essayWordCount is int &&
+          data.essayWordCount >= 0 &&
+          data.essayWordCount <= 5000 &&
+        data.submittedAt is timestamp &&
+        data.submittedAtText is string &&
+          data.submittedAtText.size() >= 8 &&
+          data.submittedAtText.size() <= 40 &&
+        (
+          !('prevAttemptQuizScore' in data) ||
+          (data.prevAttemptQuizScore is number && data.prevAttemptQuizScore >= 0 && data.prevAttemptQuizScore <= 10)
+        );
+    }
+
+    function isValidSubmissionCreate(data, docId) {
+      return data.keys().hasAll([
+          'studentKey', 'fullName', 'className', 'assessmentId', 'assessmentTitle',
+          'attempt', 'quizScore', 'quizMaxScore', 'quizCorrectCount', 'quizTotalCount',
+          'quizAnswers', 'essayAnswers', 'essayWordCount', 'submittedAt', 'submittedAtText'
+        ]) &&
+        data.keys().hasOnly([
+          'studentKey', 'fullName', 'className', 'assessmentId', 'assessmentTitle',
+          'attempt', 'quizScore', 'quizMaxScore', 'quizCorrectCount', 'quizTotalCount',
+          'quizAnswers', 'essayAnswers', 'essayWordCount', 'prevAttemptQuizScore',
+          'submittedAt', 'submittedAtText'
+        ]) &&
+        isValidSubmissionBase(data) &&
+        docId == data.studentKey + '__' + data.assessmentId + '__lan' + string(data.attempt) &&
+        data.submittedAt == request.time;
+    }
+
+    function isValidSubmissionUpdate(data) {
+      return isValidSubmissionBase(data) &&
+        data.keys().hasOnly([
+          'studentKey', 'fullName', 'className', 'assessmentId', 'assessmentTitle',
+          'attempt', 'quizScore', 'quizMaxScore', 'quizCorrectCount', 'quizTotalCount',
+          'quizAnswers', 'essayAnswers', 'essayWordCount', 'prevAttemptQuizScore',
+          'submittedAt', 'submittedAtText',
+          'teacherEssayScore', 'teacherComment', 'gradedAt'
+        ]) &&
+        (
+          !('teacherEssayScore' in data) ||
+          (data.teacherEssayScore is number && data.teacherEssayScore >= 0 && data.teacherEssayScore <= 10)
+        ) &&
+        (
+          !('teacherComment' in data) ||
+          (data.teacherComment is string && data.teacherComment.size() <= 1000)
+        ) &&
+        data.gradedAt is timestamp &&
+        data.gradedAt == request.time;
+    }
+
+    // 3. Admins Lookup Collection (read-only for self, no client writes)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // 4. Student Submissions (max 2 deterministic creates per student/assessment; teacher-only reads & grading updates)
+    match /student_submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isTeacher();
+      allow list: if isTeacher();
+      allow create: if isValidId(submissionId) && isValidSubmissionCreate(incoming(), submissionId);
+      allow update: if isTeacher() &&
+        isValidId(submissionId) &&
+        isValidSubmissionUpdate(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['teacherEssayScore', 'teacherComment', 'gradedAt']) &&
+        incoming().studentKey == existing().studentKey &&
+        incoming().fullName == existing().fullName &&
+        incoming().className == existing().className &&
+        incoming().assessmentId == existing().assessmentId &&
+        incoming().attempt == existing().attempt &&
+        incoming().submittedAt == existing().submittedAt;
+      allow delete: if isValidId(submissionId) && isTeacher();
+    }
+  }
+}
